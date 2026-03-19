@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     # 自定义App
-    'core',
+    # 'core',
     'accounts',
     'world',
     'missions',
