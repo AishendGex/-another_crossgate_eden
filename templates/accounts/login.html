@@ -1,40 +1,26 @@
-{% extends "base.html" %}
+{% extends 'accounts/base.html' %}
 
-{% block title %}登录 - Another Crossgate Eden{% endblock %}
-{% block body_class %}login-page{% endblock %}
-{% block header_display %}none{% endblock %}
-{% block player_info_display %}none{% endblock %}
-{% block footer_display %}none{% endblock %}
+{% block title %}登录 - Crossgate Eden{% endblock %}
 
 {% block content %}
-    <div class="auth-panel">
-        <div class="auth-title">登录游戏</div>
-
-        <!-- 显示错误信息 -->
-        {% if form.errors %}
-            <div style="color: #ef4444; margin-bottom: 15px; text-align: center;">
-                用户名或密码错误，请重试！
-            </div>
-        {% endif %}
-
-        <!-- 自带登录视图的表单action留空即可 -->
-        <form method="post">
-            {% csrf_token %}
-            <div class="form-group">
-                <label for="id_username">用户名</label>
-                {{ form.username }}  <!-- 自带表单字段 -->
-            </div>
-            <div class="form-group">
-                <label for="id_password">密码</label>
-                {{ form.password }}  <!-- 自带表单字段 -->
-            </div>
-            <!-- 跳转回原页面的隐藏字段 -->
-            <input type="hidden" name="next" value="{{ next }}">
-            <button type="submit" class="btn-primary">登录</button>
-            <div class="auth-links">
-                <a href="/accounts/register/">注册账号</a>
-                <a href="/accounts/forgot/">忘记密码</a>
-            </div>
-        </form>
-    </div>
+<div class="box">
+    <h2>玩家登录</h2>
+    <br>
+    <form method="POST" action="{% url 'accounts:login' %}">
+        {% csrf_token %}
+        <div>
+            <label>用户名：</label>
+            <input type="text" name="username" required>
+        </div>
+        <br>
+        <div>
+            <label>密码：</label>
+            <input type="password" name="password" required>
+        </div>
+        <br>
+        <button type="submit" class="btn">登录</button>
+    </form>
+    <br>
+    <a href="{% url 'accounts:register' %}">没有账号？去注册</a>
+</div>
 {% endblock %}

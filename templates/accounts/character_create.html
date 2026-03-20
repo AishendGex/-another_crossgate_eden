@@ -1,42 +1,27 @@
-{% extends "base.html" %}
+{% extends 'accounts/base.html' %}
 
-{% block title %}创建角色 - Another Crossgate Eden{% endblock %}
-{% block body_class %}login-page{% endblock %}
-{% block header_display %}none{% endblock %}
-{% block player_info_display %}none{% endblock %}
-{% block footer_display %}none{% endblock %}
+{% block title %}创建角色{% endblock %}
 
 {% block content %}
-    <div class="auth-panel">
-        <div class="auth-title">创建新角色</div>
-        <form method="post" action="/accounts/character_create/">
-            {% csrf_token %}
-            <div class="form-group">
-                <label for="char_name">角色名称</label>
-                <input type="text" id="char_name" name="char_name" required>
-            </div>
-            <div class="form-group">
-                <label>选择阵营</label>
-                <div style="display: flex; gap: 10px; margin-top: 5px;">
-                    <label><input type="radio" name="camp" value="tech" checked> 科技侧</label>
-                    <label><input type="radio" name="camp" value="mystic"> 神秘侧</label>
-                </div>
-            </div>
-            <div class="form-group">
-                <label>选择职业</label>
-                <select name="profession" style="width: 100%; padding: 10px; background: #1e293b; border: 1px solid #4f46e5; color: #e2e8f0; border-radius: 4px;">
-                    <!-- 科技侧职业 -->
-                    <option value="infantry">科技侧 - 步兵</option>
-                    <!-- 神秘侧职业 -->
-                    <option value="soldier">神秘侧 - 士兵</option>
-                    <option value="priest">神秘侧 - 传教士</option>
-                    <option value="mage">神秘侧 - 魔法师</option>
-                </select>
-            </div>
-            <button type="submit" class="btn-primary">创建角色</button>
-            <div class="auth-links">
-                <a href="/accounts/character_select/">返回角色选择</a>
-            </div>
-        </form>
-    </div>
+<div class="box">
+    <h2>创建角色</h2>
+    <br>
+    <form method="POST" action="{% url 'accounts:character_create' %}">
+        {% csrf_token %}
+        <div>
+            <label>角色名：</label>
+            <input type="text" name="nickname" required>
+        </div>
+        <br>
+        <div>
+            <label>阵营：</label>
+            <select name="camp">
+                <option value="tech">科技侧</option>
+                <option value="mystic">神秘侧</option>
+            </select>
+        </div>
+        <br>
+        <button type="submit" class="btn">创建角色</button>
+    </form>
+</div>
 {% endblock %}
