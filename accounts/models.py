@@ -361,18 +361,6 @@ class PlayerBackpack(TimeStampedModel):
     class Meta:
         verbose_name = _("玩家背包")
         verbose_name_plural = _("玩家背包")
-        constraints = [
-            # 已用格子数不能超过总格子数
-            models.CheckConstraint(
-                check=models.Q(used_slots__lte=models.F('total_slots')),
-                name='backpack_used_slots_limit'
-            ),
-            # 当前负重不能超过最大负重
-            models.CheckConstraint(
-                check=models.Q(current_weight__lte=models.F('max_weight')),
-                name='backpack_weight_limit'
-            )
-        ]
 
     def __str__(self):
         return f"{self.player.username} 的背包 - {self.used_slots}/{self.total_slots} 格"
@@ -415,18 +403,6 @@ class BackpackItem(TimeStampedModel):
         verbose_name = _("背包物品")
         verbose_name_plural = _("背包物品")
         unique_together = ("backpack", "slot_index")  # 一个格子只能放一个物品（可堆叠）
-        constraints = [
-            # 格子索引最小值约束
-            models.CheckConstraint(
-                check=models.Q(slot_index__gte=0),
-                name='backpack_item_slot_index_min'
-            ),
-            # 物品数量不能超过堆叠上限
-            models.CheckConstraint(
-                check=models.Q(quantity__lte=models.F('item__stack_limit')),
-                name='backpack_item_quantity_limit'
-            )
-        ]
 
     def __str__(self):
         return f"格子{self.slot_index} - {self.item.name} x {self.quantity}"
@@ -490,13 +466,6 @@ class PlayerWarehouse(TimeStampedModel):
     class Meta:
         verbose_name = _("玩家仓库")
         verbose_name_plural = _("玩家仓库")
-        constraints = [
-            # 已用格子数不能超过总格子数
-            models.CheckConstraint(
-                check=models.Q(used_slots__lte=models.F('total_slots')),
-                name='warehouse_used_slots_limit'
-            )
-        ]
 
     def __str__(self):
         return f"{self.player.username} 的仓库 - {self.used_slots}/{self.total_slots} 格"
@@ -536,18 +505,6 @@ class WarehouseItem(TimeStampedModel):
         verbose_name = _("仓库物品")
         verbose_name_plural = _("仓库物品")
         unique_together = ("warehouse", "slot_index")
-        constraints = [
-            # 格子索引最小值约束
-            models.CheckConstraint(
-                check=models.Q(slot_index__gte=0),
-                name='warehouse_item_slot_index_min'
-            ),
-            # 物品数量不能超过堆叠上限
-            models.CheckConstraint(
-                check=models.Q(quantity__lte=models.F('item__stack_limit')),
-                name='warehouse_item_quantity_limit'
-            )
-        ]
 
     def __str__(self):
         return f"仓库格子{self.slot_index} - {self.item.name} x {self.quantity}"

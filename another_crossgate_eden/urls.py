@@ -1,3 +1,5 @@
+# another_crossgate_eden/urls.py
+
 """
 URL configuration for another_crossgate_eden project.
 
@@ -15,8 +17,14 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path,include
+# 新增：导入重定向视图
+from django.views.generic import RedirectView
+
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('accounts/', include('accounts.urls')),
+    path('', RedirectView.as_view(url='/accounts/login/', permanent=True), name='home'),
 ]
