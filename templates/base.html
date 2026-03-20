@@ -6,15 +6,67 @@
     <title>{% block title %}Crossgate Eden{% endblock %}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; background: #1a1a1a; color: #fff; padding: 20px; }
-        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
-        .box { background: #222; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
-        .btn { padding: 8px 16px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
-        .btn:hover { background: #0056b3; }
+        /* 基础浅白色背景 */
+        body {
+            font-family: Arial, sans-serif;
+            background: #f8f9fa; /* 浅白背景色 */
+            color: #333; /* 深色文字提高可读性 */
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .box {
+            background: #ffffff; /* 卡片纯白背景 */
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); /* 轻微阴影提升层次感 */
+        }
+        .btn {
+            padding: 8px 16px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background: #0056b3;
+        }
+        /* 阵营主题样式 - 科技侧/神秘侧 */
+        .theme-tech {
+            --primary-color: #2196f3; /* 科技侧：蓝色系 */
+            --secondary-color: #e3f2fd;
+        }
+        .theme-mystic {
+            --primary-color: #9c27b0; /* 神秘侧：紫色系 */
+            --secondary-color: #f3e5f5;
+        }
+        /* 应用阵营主题的样式 */
+        .theme-tech .box, .theme-mystic .box {
+            border-top: 4px solid var(--primary-color);
+        }
+        .theme-tech .btn, .theme-mystic .btn {
+            background: var(--primary-color);
+        }
+        .theme-tech .btn:hover, .theme-mystic .btn:hover {
+            background: var(--primary-color);
+            opacity: 0.9;
+        }
+        .theme-tech body {
+            background: #f0f7ff; /* 科技侧浅蓝背景 */
+        }
+        .theme-mystic body {
+            background: #fef7fb; /* 神秘侧浅紫背景 */
+        }
     </style>
     {% block extra_head %}{% endblock %}
 </head>
-<body>
+<!-- 动态添加阵营主题类名：登录后从用户角色获取camp值 -->
+<body class="{% if user.is_authenticated and user.character.camp %}{{ 'theme-'|add:user.character.camp }}{% endif %}">
     <div class="container">
         {% block content %}{% endblock %}
     </div>

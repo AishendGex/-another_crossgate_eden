@@ -54,4 +54,5 @@ urlpatterns = [
     # ==================== API接口 ====================
     # 玩家基础信息API
     path('api/player/basic/', views.api_player_basic, name='api_player_basic'),
+    path('password_reset/',views.password_reset,name='password_reset')
 ]

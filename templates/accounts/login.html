@@ -3,24 +3,221 @@
 {% block title %}登录 - Crossgate Eden{% endblock %}
 
 {% block content %}
-<div class="box">
-    <h2>玩家登录</h2>
-    <br>
-    <form method="POST" action="{% url 'accounts:login' %}">
-        {% csrf_token %}
-        <div>
-            <label>用户名：</label>
-            <input type="text" name="username" required>
+    <!-- 像素风格登录容器 -->
+    <div class="pixel-login-container">
+        <!-- 像素登录框 -->
+        <div class="pixel-login-box">
+            <!-- 像素标题 -->
+            <h2 class="pixel-login-title">登 录</h2>
+
+            <!-- 错误提示（像素风格） -->
+            {% if form.errors or next %}
+                <div class="pixel-alert pixel-alert-error">
+                    {% if form.errors %}
+                        用户名或密码错误！
+                    {% endif %}
+                    {% if next %}
+                        {% if user.is_authenticated %}
+                            无权限访问该页面！
+                        {% else %}
+                            请登录后访问！
+                        {% endif %}
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <!-- 登录表单 -->
+            <form method="POST" action="{% url 'accounts:login' %}" class="pixel-login-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next }}">
+
+                <!-- 用户名输入行 -->
+                <div class="pixel-form-row">
+                    <label for="id_username" class="pixel-form-label">用户名：</label>
+                    <input
+                            type="text"
+                            name="username"
+                            id="id_username"
+                            required
+                            class="pixel-form-input"
+                            autofocus
+                            placeholder="USERNAME"
+                    >
+                </div>
+
+                <!-- 密码输入行 -->
+                <div class="pixel-form-row">
+                    <label for="id_password" class="pixel-form-label">密 码：</label>
+                    <input
+                            type="password"
+                            name="password"
+                            id="id_password"
+                            required
+                            class="pixel-form-input"
+                            placeholder="PASSWORD"
+                    >
+                </div>
+
+                <!-- 登录按钮 -->
+                <button type="submit" class="pixel-btn pixel-btn-primary">登 录</button>
+            </form>
+
+            <!-- 链接区域 -->
+            <div class="pixel-login-links">
+                <a href="{% url 'accounts:register' %}" class="pixel-link">没有账号？去注册</a>
+                <a href="{% url 'accounts:password_reset' %}" class="pixel-link pixel-link-secondary">忘记密码？</a>
+            </div>
         </div>
-        <br>
-        <div>
-            <label>密码：</label>
-            <input type="password" name="password" required>
-        </div>
-        <br>
-        <button type="submit" class="btn">登录</button>
-    </form>
-    <br>
-    <a href="{% url 'accounts:register' %}">没有账号？去注册</a>
-</div>
+    </div>
+
+    <!-- 像素风格核心样式 -->
+    <style>
+        /* 全局像素化基础 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace; /* 等宽像素字体 */
+            image-rendering: pixelated; /* 强制像素渲染 */
+        }
+
+        /* 登录容器：页面居中 */
+        .pixel-login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 80vh; /* 垂直居中 */
+            padding: 20px;
+        }
+
+        /* 像素登录框：老式系统窗口样式 */
+        .pixel-login-box {
+            width: 420px;
+            padding: 24px;
+            background: #ffffff;
+            border: 3px solid #000000; /* 粗黑边框=像素感 */
+            box-shadow: 6px 6px 0 #888888; /* 复古偏移阴影 */
+            border-radius: 0; /* 无圆角=老式系统 */
+        }
+
+        /* 像素标题：粗体+下划线 */
+        .pixel-login-title {
+            font-size: 22px;
+            font-weight: 900;
+            color: #000000;
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 8px;
+            border-bottom: 3px solid #000;
+            letter-spacing: 2px; /* 像素字间距 */
+        }
+
+        /* 错误提示框 */
+        .pixel-alert {
+            padding: 12px;
+            margin-bottom: 16px;
+            border: 2px solid #000;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .pixel-alert-error {
+            background: #ffcccc;
+            color: #cc0000;
+            border-color: #cc0000;
+        }
+
+        /* 表单行：固定对齐 */
+        .pixel-form-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        /* 表单标签：固定宽度+右对齐 */
+        .pixel-form-label {
+            width: 90px;
+            text-align: right;
+            margin-right: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #000;
+            letter-spacing: 1px;
+        }
+
+        /* 像素输入框：老式系统输入框 */
+        .pixel-form-input {
+            flex: 1;
+            height: 36px;
+            padding: 0 8px;
+            border: 3px solid #000;
+            background: #f8f8f8;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 0;
+            outline: none;
+        }
+
+        /* 输入框聚焦：像素高亮 */
+        .pixel-form-input:focus {
+            border-color: #0066cc;
+            background: #ffffe0;
+            box-shadow: 0 0 0 2px #0066cc;
+        }
+
+        /* 占位符像素化 */
+        .pixel-form-input::placeholder {
+            color: #888;
+            font-weight: normal;
+        }
+
+        /* 像素按钮：老式系统按钮 */
+        .pixel-btn {
+            width: 100px;
+            height: 40px;
+            margin: 8px 0 20px 102px; /* 和输入框对齐 */
+            border: 3px solid #000;
+            background: #0066cc;
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 0;
+            box-shadow: 3px 3px 0 #333; /* 像素阴影 */
+        }
+
+        /* 按钮按下效果 */
+        .pixel-btn:active {
+            box-shadow: 1px 1px 0 #333;
+            transform: translate(2px, 2px); /* 像素级偏移 */
+        }
+
+        .pixel-btn-primary:hover {
+            background: #0055bb;
+        }
+
+        /* 链接区域 */
+        .pixel-login-links {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 4px;
+        }
+
+        /* 像素链接 */
+        .pixel-link {
+            color: #800080;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .pixel-link:hover {
+            color: #a000a0;
+        }
+
+        .pixel-link-secondary {
+            color: #0066cc;
+        }
+    </style>
 {% endblock %}

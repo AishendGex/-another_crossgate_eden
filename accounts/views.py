@@ -164,3 +164,6 @@ def character_create(request):
     """创建角色视图"""
     return render(request, "accounts/character_create.html")
 
+def password_reset(request):
+    """忘记密码"""
+    return render(request, "accounts/password_reset.html")
