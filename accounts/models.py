@@ -167,13 +167,6 @@ class PlayerProfession(TimeStampedModel):
     class Meta:
         verbose_name = _("玩家职业")
         verbose_name_plural = _("玩家职业")
-        constraints = [
-            # 约束：玩家阵营必须和职业阵营匹配
-            models.CheckConstraint(
-                check=models.Q(player__camp=models.F('profession__pro_type')),
-                name='player_profession_camp_match'
-            )
-        ]
 
     def __str__(self):
         return f"{self.player.username} - {self.profession.get_name_display()}"
@@ -196,7 +189,7 @@ class TechWeapon(TimeStampedModel):
     unlock_level = models.IntegerField(default=1, verbose_name=_("解锁等级"))
     # 改为关联 Profession 模型，而非硬编码
     profession_limit = models.ForeignKey(
-        Profession, 
+        Profession,
         on_delete=models.CASCADE,
         limit_choices_to={'name': 'infantry'},  # 只显示步兵职业
         verbose_name=_("职业限制")
@@ -216,15 +209,15 @@ class TechWeapon(TimeStampedModel):
 class PlayerWeaponLibrary(TimeStampedModel):
     """玩家-步兵武器关联"""
     player = models.ForeignKey(
-        PlayerUser, 
-        on_delete=models.CASCADE, 
-        related_name="weapon_library", 
+        PlayerUser,
+        on_delete=models.CASCADE,
+        related_name="weapon_library",
         verbose_name=_("玩家"),
         db_index=True
     )
     weapon = models.ForeignKey(
-        TechWeapon, 
-        on_delete=models.CASCADE, 
+        TechWeapon,
+        on_delete=models.CASCADE,
         verbose_name=_("武器"),
         db_index=True
     )
@@ -235,13 +228,6 @@ class PlayerWeaponLibrary(TimeStampedModel):
         verbose_name = _("玩家武器库")
         verbose_name_plural = _("玩家武器库")
         unique_together = ("player", "weapon")  # 一个玩家只能解锁一次同一武器
-        constraints = [
-            # 约束：只有科技侧玩家能绑定武器
-            models.CheckConstraint(
-                check=models.Q(player__camp='tech'),
-                name='weapon_library_tech_only'
-            )
-        ]
 
     def __str__(self):
         return f"{self.player.username} - {self.weapon.name}"
@@ -274,22 +260,22 @@ class Item(TimeStampedModel):
 
     name = models.CharField(max_length=50, verbose_name=_("物品名称"))
     item_type = models.CharField(
-        max_length=20, 
-        choices=ITEM_TYPE_CHOICES, 
+        max_length=20,
+        choices=ITEM_TYPE_CHOICES,
         verbose_name=_("物品类型"),
         db_index=True
     )
     camp_limit = models.CharField(
-        max_length=10, 
-        choices=CAMP_LIMIT_CHOICES, 
-        default="all", 
+        max_length=10,
+        choices=CAMP_LIMIT_CHOICES,
+        default="all",
         verbose_name=_("阵营限制")
     )
     desc = models.TextField(verbose_name=_("物品描述"))
     icon = models.CharField(
-        max_length=100, 
-        null=True, 
-        blank=True, 
+        max_length=100,
+        null=True,
+        blank=True,
         verbose_name=_("物品图标（路径/标识）")
     )
     # 基础属性（装备专用）
@@ -305,12 +291,12 @@ class Item(TimeStampedModel):
 
     # 通用属性
     stack_limit = models.IntegerField(
-        default=99, 
+        default=99,
         verbose_name=_("堆叠上限"),
         validators=[models.MinValueValidator(1)]  # 堆叠上限至少为1
     )
     weight = models.FloatField(
-        default=0.1, 
+        default=0.1,
         verbose_name=_("物品重量"),
         validators=[models.MinValueValidator(0.0)]  # 重量不能为负
     )
@@ -329,44 +315,44 @@ class Item(TimeStampedModel):
 class PlayerBackpack(TimeStampedModel):
     """神秘侧玩家背包"""
     player = models.OneToOneField(
-        PlayerUser, 
-        on_delete=models.CASCADE, 
-        related_name="backpack", 
+        PlayerUser,
+        on_delete=models.CASCADE,
+        related_name="backpack",
         verbose_name=_("玩家"),
         db_index=True
     )
     total_slots = models.IntegerField(
-        default=20, 
+        default=20,
         verbose_name=_("背包总格子数"),
         validators=[models.MinValueValidator(1)]
     )
     used_slots = models.IntegerField(
-        default=0, 
+        default=0,
         verbose_name=_("已用格子数"),
         validators=[models.MinValueValidator(0)]
     )
     max_weight = models.FloatField(
-        default=50.0, 
+        default=50.0,
         verbose_name=_("背包最大负重"),
         validators=[models.MinValueValidator(0.0)]
     )
     current_weight = models.FloatField(
-        default=0.0, 
+        default=0.0,
         verbose_name=_("当前负重"),
         validators=[models.MinValueValidator(0.0)]
     )
 
     # 扩展：背包扩容关联任务/道具
     expand_mission_id = models.CharField(
-        max_length=30, 
-        null=True, 
-        blank=True, 
+        max_length=30,
+        null=True,
+        blank=True,
         verbose_name=_("扩容任务ID")
     )
     expand_item_id = models.CharField(
-        max_length=30, 
-        null=True, 
-        blank=True, 
+        max_length=30,
+        null=True,
+        blank=True,
         verbose_name=_("扩容道具ID")
     )
 
@@ -403,20 +389,20 @@ class PlayerBackpack(TimeStampedModel):
 class BackpackItem(TimeStampedModel):
     """背包内的物品（单格）"""
     backpack = models.ForeignKey(
-        PlayerBackpack, 
-        on_delete=models.CASCADE, 
-        related_name="backpack_items", 
+        PlayerBackpack,
+        on_delete=models.CASCADE,
+        related_name="backpack_items",
         verbose_name=_("所属背包"),
         db_index=True
     )
     item = models.ForeignKey(
-        Item, 
-        on_delete=models.CASCADE, 
+        Item,
+        on_delete=models.CASCADE,
         verbose_name=_("物品"),
         db_index=True
     )
     quantity = models.IntegerField(
-        default=1, 
+        default=1,
         verbose_name=_("物品数量"),
         validators=[models.MinValueValidator(1)]
     )
@@ -428,10 +414,10 @@ class BackpackItem(TimeStampedModel):
         verbose_name_plural = _("背包物品")
         unique_together = ("backpack", "slot_index")  # 一个格子只能放一个物品（可堆叠）
         constraints = [
-            # 格子索引必须在 0 到 总格子数-1 范围内
+            # 格子索引最小值约束
             models.CheckConstraint(
-                check=models.Q(slot_index__gte=0) & models.Q(slot_index__lt=models.F('backpack__total_slots')),
-                name='backpack_item_slot_index_limit'
+                check=models.Q(slot_index__gte=0),
+                name='backpack_item_slot_index_min'
             ),
             # 物品数量不能超过堆叠上限
             models.CheckConstraint(
@@ -462,40 +448,40 @@ class BackpackItem(TimeStampedModel):
 class PlayerWarehouse(TimeStampedModel):
     """神秘侧玩家仓库（非随身，需到指定地图使用）"""
     player = models.OneToOneField(
-        PlayerUser, 
-        on_delete=models.CASCADE, 
-        related_name="warehouse", 
+        PlayerUser,
+        on_delete=models.CASCADE,
+        related_name="warehouse",
         verbose_name=_("玩家"),
         db_index=True
     )
     total_slots = models.IntegerField(
-        default=50, 
+        default=50,
         verbose_name=_("仓库总格子数"),
         validators=[models.MinValueValidator(1)]
     )
     used_slots = models.IntegerField(
-        default=0, 
+        default=0,
         verbose_name=_("已用格子数"),
         validators=[models.MinValueValidator(0)]
     )
     # 仓库关联地图（绑定world App的地图）
     bind_map_id = models.CharField(
-        max_length=30, 
-        default="city_01", 
+        max_length=30,
+        default="city_01",
         verbose_name=_("绑定仓库地图ID"),
         db_index=True
     )
     # 扩展：仓库扩容
     expand_mission_id = models.CharField(
-        max_length=30, 
-        null=True, 
-        blank=True, 
+        max_length=30,
+        null=True,
+        blank=True,
         verbose_name=_("扩容任务ID")
     )
     expand_item_id = models.CharField(
-        max_length=30, 
-        null=True, 
-        blank=True, 
+        max_length=30,
+        null=True,
+        blank=True,
         verbose_name=_("扩容道具ID")
     )
 
@@ -525,20 +511,20 @@ class PlayerWarehouse(TimeStampedModel):
 class WarehouseItem(TimeStampedModel):
     """仓库内的物品"""
     warehouse = models.ForeignKey(
-        PlayerWarehouse, 
-        on_delete=models.CASCADE, 
-        related_name="warehouse_items", 
+        PlayerWarehouse,
+        on_delete=models.CASCADE,
+        related_name="warehouse_items",
         verbose_name=_("所属仓库"),
         db_index=True
     )
     item = models.ForeignKey(
-        Item, 
-        on_delete=models.CASCADE, 
+        Item,
+        on_delete=models.CASCADE,
         verbose_name=_("物品"),
         db_index=True
     )
     quantity = models.IntegerField(
-        default=1, 
+        default=1,
         verbose_name=_("物品数量"),
         validators=[models.MinValueValidator(1)]
     )
@@ -549,10 +535,10 @@ class WarehouseItem(TimeStampedModel):
         verbose_name_plural = _("仓库物品")
         unique_together = ("warehouse", "slot_index")
         constraints = [
-            # 格子索引必须在 0 到 总格子数-1 范围内
+            # 格子索引最小值约束
             models.CheckConstraint(
-                check=models.Q(slot_index__gte=0) & models.Q(slot_index__lt=models.F('warehouse__total_slots')),
-                name='warehouse_item_slot_index_limit'
+                check=models.Q(slot_index__gte=0),
+                name='warehouse_item_slot_index_min'
             ),
             # 物品数量不能超过堆叠上限
             models.CheckConstraint(
