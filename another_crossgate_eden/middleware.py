@@ -15,7 +15,7 @@ class LoginRequiredMiddleware:
         self.get_response = get_response
         # 登录白名单（无需登录即可访问的URL）
         self.login_exempt_urls = {
-            reverse('login'),  # Django默认登录页
+            # reverse('login'),  # Django默认登录页
             reverse('admin:login'),  # 管理员登录页
             reverse('accounts:index'),  # 账号模块首页
             '/',  # 网站根路径
