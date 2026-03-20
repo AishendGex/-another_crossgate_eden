@@ -1,20 +1,11 @@
-# 1. 在项目根目录创建/编辑 .gitignore 文件（直接复制以下内容）
-echo "# Python 缓存文件" >> .gitignore
-echo "__pycache__/" >> .gitignore
-echo "*.pyc" >> .gitignore
-echo "*.pyo" >> .gitignore
-echo "*.pyd" >> .gitignore
+# 2. 粘贴以下内容（覆盖Python/Django常见无用文件）：
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.idea/
+venv/
+db.sqlite3
+db.sqlite3-journal
+*.log
 
-echo "# Django 数据库文件" >> .gitignore
-echo "db.sqlite3" >> .gitignore
-echo "db.sqlite3-journal" >> .gitignore
-
-echo "# 虚拟环境" >> .gitignore
-echo ".venv/" >> .gitignore
-echo "venv/" >> .gitignore
-echo "env/" >> .gitignore
-
-echo "# IDE 配置（PyCharm/VSCode 等）" >> .gitignore
-echo ".idea/" >> .gitignore
-echo ".vscode/" >> .gitignore
-echo "*.swp" >> .gitignore
