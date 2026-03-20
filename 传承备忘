@@ -1,0 +1,84 @@
+# another_crossgate_eden项目（Django+本地Git）开发总结
+## 一、核心问题与解决方案
+| 核心问题                  | 根因分析                                                                 | 解决方案                                                                 |
+|---------------------------|--------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| Git版本管理混乱           | 多分支未规范拆分、开发代码直接提交主分支、无提交规范                     | 1. 拆分master/dev/feature分支；2. 制定"功能+日期"提交规范；3. 本地提交前先拉取远程最新代码 |
+| 数据库迁移报错（AttributeError: PlayerUser无REQUIRED_FIELDS） | 自定义PlayerUser模型继承AbstractUser但未配置必要属性，Django认证校验失败 | 1. 给PlayerUser补充REQUIRED_FIELDS = []、USERNAME_FIELD = 'username'；2. 确保模型正确继承AbstractUser并在settings配置AUTH_USER_MODEL |
+| 路由404错误               | 根路由与应用路由前缀不匹配、命名空间缺失、空路径未配置                   | 1. 用include挂载应用路由（如accounts/）；2. 给应用路由添加app_name命名空间；3. 根路径配置默认跳转 |
+| 登录无限302重定向         | 登录页被@login_required装饰器/中间件拦截，形成"要求登录→跳登录页"死循环  | 1. 登录/注册页排除登录限制；2. 配置LOGIN_URL指向正确登录页；3. 使用Django自带LoginView避免自定义逻辑错误 |
+| 账号-角色未绑定           | User（账号）与PlayerUser（角色）无关联，缺少"账号→角色选择"核心逻辑      | 1. PlayerUser添加user外键关联User（一对多）；2. 角色选择页读取当前账号下所有角色；3. Session存储当前选中角色ID |
+
+## 二、关键操作步骤
+### 1. Git本地管理操作
+```bash
+# 初始化/分支管理
+git init  # 本地仓库初始化
+git checkout -b dev  # 创建开发分支
+git checkout -b feature/account-role  # 按功能创建特性分支
+# 提交与同步
+git add .  # 暂存修改
+git commit -m "feat: 账号-角色绑定 20260320"  # 规范提交
+git checkout dev && git merge feature/account-role  # 特性分支合并到开发分支
+git pull origin dev  # 拉取远程最新代码（避免冲突）
+```
+
+### 2. 模型与迁移修复操作
+```python
+# accounts/models.py 修复PlayerUser模型
+from django.contrib.auth.models import AbstractUser
+class PlayerUser(AbstractUser):
+    REQUIRED_FIELDS = []  # 补充缺失属性
+    USERNAME_FIELD = 'username'  # 指定用户名字段
+    # 其他字段：char_name、camp、profession、user外键等
+# settings.py 配置自定义用户模型
+AUTH_USER_MODEL = 'accounts.PlayerUser'
+# 执行迁移
+python manage.py makemigrations
+python manage.py migrate
+```
+
+### 3. 路由与登录逻辑修复
+```python
+# 根路由（another_crossgate_eden/urls.py）
+path('', root_redirect),  # 空路径跳转
+path('accounts/', include('accounts.urls')),  # 挂载accounts路由
+# accounts/urls.py 添加命名空间
+app_name = 'accounts'
+# 视图排除登录限制
+def register(request):...  # 无@login_required
+@login_required
+def character_select(request):...  # 角色页加登录限制
+```
+
+### 4. 账号-角色绑定核心操作
+```python
+# 创建角色时绑定账号
+PlayerUser.objects.create(user=request.user, char_name=char_name, ...)
+# 角色选择页读取当前账号角色
+player_list = PlayerUser.objects.filter(user=request.user)
+# 进入游戏存储角色ID到Session
+request.session['current_player_id'] = player.id
+```
+
+## 三、最终达成的成果
+1. **Git管理规范化**：建立master（主分支）、dev（开发分支）、feature（特性分支）的分支体系，制定提交规范，解决版本混乱问题；
+2. **核心模型修复**：完善PlayerUser模型，解决迁移报错，实现User（账号）与PlayerUser（角色）的一对多绑定；
+3. **路由与登录闭环**：修复404/302错误，实现"根路径→登录→注册→角色选择→进入游戏"的完整访问链路；
+4. **核心业务逻辑落地**：完成账号-角色绑定、角色创建/选择、游戏内角色信息展示的核心RPG游戏流程。
+
+## 四、后续开发核心准则
+### 1. Git管理准则
+- 禁止直接在master分支开发，所有功能开发在feature分支完成后合并到dev分支；
+- 提交信息遵循"类型: 描述 日期"（如feat/fix/docs），关键功能提交前先拉取远程代码；
+- 本地保留至少master/dev两个分支，特性分支完成后可按需删除。
+
+### 2. Django开发准则
+- 模型设计：自定义User模型必须配置REQUIRED_FIELDS/USERNAME_FIELD，外键关联需明确on_delete策略；
+- 路由设计：所有应用路由通过include挂载，添加app_name命名空间，避免硬编码URL；
+- 登录控制：登录/注册页必须排除@login_required，受保护页面统一添加装饰器；
+- 数据安全：角色操作必须验证`player.user == request.user`，防止跨账号访问。
+
+### 3. 业务开发准则
+- 核心链路：所有游戏页面需先从Session读取current_player_id，无则跳角色选择页；
+- 数据隔离：不同账号的角色/物品/地图数据通过user外键严格隔离；
+- 迁移规范：修改模型后必须先makemigrations再migrate，避免数据库结构不一致。
