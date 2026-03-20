@@ -1,0 +1,12 @@
+# 1. 每次开发前，确保在 dev 分支
+git checkout dev
+
+# 2. 改代码（比如修复模型迁移问题）
+# 3. 提交有效修改（只加需要的文件，避免误加缓存）
+git add accounts/models.py  # 只加修改的模型文件
+git commit -m "fix: 修复PlayerUser模型DateTimeField默认值问题"
+
+# 4. 测试通过后，合并到 master 固化稳定版本
+git checkout master
+git merge --no-ff dev -m "merge: 修复玩家模型迁移问题，代码稳定"
+git checkout dev  # 切回 dev 继续开发
