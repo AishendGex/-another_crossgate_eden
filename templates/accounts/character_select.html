@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}选择角色 - Another Crossgate Eden{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block header_display %}none{% endblock %}
+{% block player_info_display %}none{% endblock %}
+{% block footer_display %}none{% endblock %}
+
+{% block content %}
+    <div class="auth-panel" style="width: 600px;">
+        <div class="auth-title">选择角色</div>
+
+        <!-- 角色列表 -->
+        <div class="character-list">
+            <!-- 已创建的角色1 -->
+            <div class="character-card selected" onclick="selectCharacter(this)">
+                <div class="character-name">希灵先遣队001</div>
+                <div class="character-info">科技侧 - 步兵</div>
+                <div class="character-info">Lv.1 | 降临地</div>
+            </div>
+
+            <!-- 已创建的角色2（示例） -->
+            <div class="character-card" onclick="selectCharacter(this)">
+                <div class="character-name">神秘法师</div>
+                <div class="character-info">神秘侧 - 魔法师</div>
+                <div class="character-info">Lv.1 | 降临地</div>
+            </div>
+
+            <!-- 空角色位 -->
+            <div class="character-card" style="color: #64748b; border-style: dashed;">
+                <div class="character-name">空角色位</div>
+                <div class="character-info">点击创建新角色</div>
+            </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <button class="btn-primary" style="margin-top: 20px;">进入游戏</button>
+        <button class="btn-primary create-char-btn">创建新角色</button>
+
+        <div class="auth-links" style="margin-top: 20px;">
+            <a href="/accounts/logout/">切换账号</a>
+        </div>
+    </div>
+
+    {% block extra_js %}
+    <script>
+        // 角色选择逻辑
+        function selectCharacter(card) {
+            // 移除所有选中状态
+            document.querySelectorAll('.character-card').forEach(item => {
+                item.classList.remove('selected');
+            });
+            // 添加当前选中状态
+            card.classList.add('selected');
+        }
+    </script>
+    {% endblock %}
+{% endblock %}
