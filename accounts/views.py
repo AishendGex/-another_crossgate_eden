@@ -151,3 +151,16 @@ def api_player_basic(request):
         "max_ip": p.max_ip,
         "current_map_id": p.current_map_id
     })
+
+def register(request):
+    """玩家注册视图（基础实现）"""
+    return render(request, "accounts/register.html")
+
+def character_select(request):
+    """角色选择视图"""
+    return render(request, "accounts/character_select.html")
+
+def character_create(request):
+    """创建角色视图"""
+    return render(request, "accounts/character_create.html")
+
