@@ -2,6 +2,8 @@ from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+# 关键修复：导入正确的校验器
+from django.core.validators import MinValueValidator
 
 
 # ======================================
@@ -35,15 +37,15 @@ class PlayerUser(AbstractUser):
 
     # 核心字段
     camp = models.CharField(
-        max_length=10, 
-        choices=CAMP_CHOICES, 
-        default="tech", 
+        max_length=10,
+        choices=CAMP_CHOICES,
+        default="tech",
         verbose_name=_("阵营"),
         db_index=True  # 加索引，优化查询
     )
     talent_source = models.CharField(
-        max_length=10, 
-        choices=TALENT_SOURCE_CHOICES, 
+        max_length=10,
+        choices=TALENT_SOURCE_CHOICES,
         default="scout",
         verbose_name=_("天赋来源")
     )
@@ -62,8 +64,8 @@ class PlayerUser(AbstractUser):
 
     # 位置关联（绑定world App的地图）
     current_map_id = models.CharField(
-        max_length=30, 
-        default="start_01", 
+        max_length=30,
+        default="start_01",
         verbose_name=_("当前地图ID"),
         db_index=True
     )
@@ -98,14 +100,14 @@ class Profession(TimeStampedModel):
     )
 
     name = models.CharField(
-        max_length=20, 
-        choices=PRO_NAME_CHOICES, 
-        unique=True, 
+        max_length=20,
+        choices=PRO_NAME_CHOICES,
+        unique=True,
         verbose_name=_("职业名称")
     )
     pro_type = models.CharField(
-        max_length=10, 
-        choices=PRO_TYPE_CHOICES, 
+        max_length=10,
+        choices=PRO_TYPE_CHOICES,
         verbose_name=_("职业阵营"),
         db_index=True
     )
@@ -122,15 +124,15 @@ class Profession(TimeStampedModel):
     transfer_level = models.IntegerField(default=20, verbose_name=_("一转等级"))
     second_transfer_level = models.IntegerField(default=40, verbose_name=_("二转等级"))
     transfer_mission_id = models.CharField(
-        max_length=30, 
-        null=True, 
-        blank=True, 
+        max_length=30,
+        null=True,
+        blank=True,
         verbose_name=_("一转任务ID")
     )
     second_transfer_mission_id = models.CharField(
-        max_length=30, 
-        null=True, 
-        blank=True, 
+        max_length=30,
+        null=True,
+        blank=True,
         verbose_name=_("二转任务ID")
     )
 
@@ -148,15 +150,15 @@ class Profession(TimeStampedModel):
 class PlayerProfession(TimeStampedModel):
     """玩家-职业绑定关系"""
     player = models.OneToOneField(
-        PlayerUser, 
-        on_delete=models.CASCADE, 
+        PlayerUser,
+        on_delete=models.CASCADE,
         related_name="player_profession",
         verbose_name=_("玩家"),
         db_index=True
     )
     profession = models.ForeignKey(
-        Profession, 
-        on_delete=models.CASCADE, 
+        Profession,
+        on_delete=models.CASCADE,
         verbose_name=_("职业"),
         db_index=True
     )
@@ -293,12 +295,12 @@ class Item(TimeStampedModel):
     stack_limit = models.IntegerField(
         default=99,
         verbose_name=_("堆叠上限"),
-        validators=[models.MinValueValidator(1)]  # 堆叠上限至少为1
+        validators=[MinValueValidator(1)]  # 修复：使用正确导入的校验器
     )
     weight = models.FloatField(
         default=0.1,
         verbose_name=_("物品重量"),
-        validators=[models.MinValueValidator(0.0)]  # 重量不能为负
+        validators=[MinValueValidator(0.0)]  # 修复：使用正确导入的校验器
     )
 
     class Meta:
@@ -324,22 +326,22 @@ class PlayerBackpack(TimeStampedModel):
     total_slots = models.IntegerField(
         default=20,
         verbose_name=_("背包总格子数"),
-        validators=[models.MinValueValidator(1)]
+        validators=[MinValueValidator(1)]  # 修复：使用正确导入的校验器
     )
     used_slots = models.IntegerField(
         default=0,
         verbose_name=_("已用格子数"),
-        validators=[models.MinValueValidator(0)]
+        validators=[MinValueValidator(0)]  # 修复：使用正确导入的校验器
     )
     max_weight = models.FloatField(
         default=50.0,
         verbose_name=_("背包最大负重"),
-        validators=[models.MinValueValidator(0.0)]
+        validators=[MinValueValidator(0.0)]  # 修复：使用正确导入的校验器
     )
     current_weight = models.FloatField(
         default=0.0,
         verbose_name=_("当前负重"),
-        validators=[models.MinValueValidator(0.0)]
+        validators=[MinValueValidator(0.0)]  # 修复：使用正确导入的校验器
     )
 
     # 扩展：背包扩容关联任务/道具
@@ -404,7 +406,7 @@ class BackpackItem(TimeStampedModel):
     quantity = models.IntegerField(
         default=1,
         verbose_name=_("物品数量"),
-        validators=[models.MinValueValidator(1)]
+        validators=[MinValueValidator(1)]  # 修复：使用正确导入的校验器
     )
     slot_index = models.IntegerField(verbose_name=_("格子索引"))
     is_equipped = models.BooleanField(default=False, verbose_name=_("是否装备（仅装备类）"))
@@ -457,12 +459,12 @@ class PlayerWarehouse(TimeStampedModel):
     total_slots = models.IntegerField(
         default=50,
         verbose_name=_("仓库总格子数"),
-        validators=[models.MinValueValidator(1)]
+        validators=[MinValueValidator(1)]  # 修复：使用正确导入的校验器
     )
     used_slots = models.IntegerField(
         default=0,
         verbose_name=_("已用格子数"),
-        validators=[models.MinValueValidator(0)]
+        validators=[MinValueValidator(0)]  # 修复：使用正确导入的校验器
     )
     # 仓库关联地图（绑定world App的地图）
     bind_map_id = models.CharField(
@@ -526,7 +528,7 @@ class WarehouseItem(TimeStampedModel):
     quantity = models.IntegerField(
         default=1,
         verbose_name=_("物品数量"),
-        validators=[models.MinValueValidator(1)]
+        validators=[MinValueValidator(1)]  # 修复：使用正确导入的校验器
     )
     slot_index = models.IntegerField(verbose_name=_("格子索引"))
 
