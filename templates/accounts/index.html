@@ -1,10 +1,526 @@
 {% extends "base.html" %}
+
+{% block title %}游戏首页 - Crossgate Eden{% endblock %}
+
 {% block content %}
-<h2>游戏首页</h2>
-{% if current_char %}
-  <p>当前角色：{{ current_char.nickname }}</p>
-  <a href="{% url 'accounts:backpack_view' %}">我的背包</a>
-{% else %}
-  <a href="{% url 'accounts:character_select' %}">选择角色</a>
-{% endif %}
+    <div class="pixel-game-container">
+        <!-- 顶部角色信息区 -->
+        <div class="pixel-char-header">
+            {% if current_char %}
+                <div class="pixel-char-main-info">
+                    <div class="pixel-char-avatar {% if current_char.camp == 'tech' %}tech-camp{% else %}mystic-camp{% endif %}">
+                        {{ current_char.nickname|first }}
+                    </div>
+                    <div class="pixel-char-stats">
+                        <h2 class="pixel-char-name">{{ current_char.nickname }}</h2>
+                        <div class="pixel-char-meta">
+                            <span class="pixel-char-camp">{% if current_char.camp == 'tech' %}科技侧{% else %}神秘侧{% endif %}</span>
+                            <span class="pixel-char-level">等级：{{ current_char.level }}</span>
+                            <span class="pixel-char-hp">HP：{{ current_char.hp|default:"100" }}/{{ current_char.max_hp|default:"100" }}</span>
+                            <span class="pixel-char-mp">MP：{{ current_char.mp|default:"50" }}/{{ current_char.max_mp|default:"50" }}</span>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="pixel-char-empty">
+                    <p>暂无选中角色，请先选择角色</p>
+                    <a href="{% url 'accounts:character_select' %}" class="pixel-btn pixel-btn-secondary">选择角色</a>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if current_char %}
+            <!-- 主体内容区：装备/物品栏 + 行动栏 + 信息栏 -->
+            <div class="pixel-game-grid">
+                <!-- 左侧：装备栏 & 物品栏 -->
+                <div class="pixel-inventory-panel">
+                    <!-- 装备栏 -->
+                    <div class="pixel-panel">
+                        <h3 class="pixel-panel-title">装备栏</h3>
+                        <div class="pixel-equipment-grid">
+                            <div class="pixel-equip-slot">
+                                <span class="slot-label">头部</span>
+                                <span class="slot-content">{{ current_char.equipment.head|default:"无" }}</span>
+                            </div>
+                            <div class="pixel-equip-slot">
+                                <span class="slot-label">身体</span>
+                                <span class="slot-content">{{ current_char.equipment.body|default:"无" }}</span>
+                            </div>
+                            <div class="pixel-equip-slot">
+                                <span class="slot-label">手部</span>
+                                <span class="slot-content">{{ current_char.equipment.hands|default:"无" }}</span>
+                            </div>
+                            <div class="pixel-equip-slot">
+                                <span class="slot-label">腿部</span>
+                                <span class="slot-content">{{ current_char.equipment.legs|default:"无" }}</span>
+                            </div>
+                            <div class="pixel-equip-slot">
+                                <span class="slot-label">足部</span>
+                                <span class="slot-content">{{ current_char.equipment.feet|default:"无" }}</span>
+                            </div>
+                            <div class="pixel-equip-slot">
+                                <span class="slot-label">武器</span>
+                                <span class="slot-content">{{ current_char.equipment.weapon|default:"无" }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 物品栏 -->
+                    <div class="pixel-panel">
+                        <h3 class="pixel-panel-title">物品栏</h3>
+                        <div class="pixel-item-grid">
+                            {% for item in current_char.backpack.items|slice:":12" %}
+                                <div class="pixel-item-slot">
+                                    <span class="item-icon">[{{ item.icon|default:"●" }}]</span>
+                                    <span class="item-name">{{ item.name }}</span>
+                                    <span class="item-count">x{{ item.quantity }}</span>
+                                </div>
+                            {% empty %}
+                                <div class="pixel-item-empty">物品栏为空</div>
+                            {% endfor %}
+                        </div>
+                        <a href="{% url 'accounts:backpack_view' %}" class="pixel-panel-link">查看全部物品</a>
+                    </div>
+                </div>
+
+                <!-- 中间：行动栏 -->
+                <div class="pixel-action-panel">
+                    <h3 class="pixel-panel-title">行动指令</h3>
+                    <div class="pixel-action-grid">
+                        <!-- 基础行动按钮 -->
+                        <button class="pixel-action-btn" data-action="move">
+                            <span class="action-icon">➤</span>
+                            <span class="action-name">移动</span>
+                        </button>
+                        <button class="pixel-action-btn" data-action="explore">
+                            <span class="action-icon">🔍</span>
+                            <span class="action-name">探索</span>
+                        </button>
+                        <button class="pixel-action-btn" data-action="talk">
+                            <span class="action-icon">💬</span>
+                            <span class="action-name">对话/调查</span>
+                        </button>
+                        <button class="pixel-action-btn" data-action="rest">
+                            <span class="action-icon">🛌</span>
+                            <span class="action-name">休息</span>
+                        </button>
+                        <button class="pixel-action-btn" data-action="trade">
+                            <span class="action-icon">💱</span>
+                            <span class="action-name">交易</span>
+                        </button>
+                        <button class="pixel-action-btn" data-action="skill">
+                            <span class="action-icon">✨</span>
+                            <span class="action-name">技能</span>
+                        </button>
+                        <button class="pixel-action-btn" data-action="status">
+                            <span class="action-icon">📋</span>
+                            <span class="action-name">状态</span>
+                        </button>
+                        <button class="pixel-action-btn" data-action="map">
+                            <span class="action-icon">🗺️</span>
+                            <span class="action-name">地图</span>
+                        </button>
+                    </div>
+
+                    <!-- 场景信息 -->
+                    <div class="pixel-scene-info">
+                        <h4 class="scene-title">当前场景：{{ current_char.location.name|default:"新手村" }}</h4>
+                        <p class="scene-desc">{{ current_char.location.desc|default:"这是一个宁静的新手村，适合冒险者起步。" }}</p>
+                    </div>
+                </div>
+
+                <!-- 右侧：系统交互信息栏 -->
+                <div class="pixel-message-panel">
+                    <h3 class="pixel-panel-title">系统消息</h3>
+                    <div class="pixel-message-log" id="system-message-log">
+                        {% for msg in system_messages|slice:":10" reversed %}
+                            <div class="pixel-message-item {% if msg.type == 'system' %}msg-system{% elif msg.type == 'combat' %}msg-combat{% elif msg.type == 'quest' %}msg-quest{% endif %}">
+                                <span class="msg-time">[{{ msg.timestamp|date:"H:i:s" }}]</span>
+                                <span class="msg-content">{{ msg.content }}</span>
+                            </div>
+                        {% empty %}
+                            <div class="pixel-message-empty">暂无系统消息</div>
+                        {% endfor %}
+                    </div>
+                    <div class="pixel-message-controls">
+                        <button class="pixel-btn pixel-btn-small" id="clear-messages">清空</button>
+                        <button class="pixel-btn pixel-btn-small" id="refresh-messages">刷新</button>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- 像素风格样式 -->
+    <style>
+        /* 全局像素化 */
+        * {
+            font-family: 'Courier New', Courier, monospace;
+            image-rendering: pixelated;
+            box-sizing: border-box;
+        }
+
+        .pixel-game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 角色头部信息 */
+        .pixel-char-header {
+            border: 3px solid #000;
+            background: #fff;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 5px 5px 0 #888;
+            border-radius: 0;
+        }
+
+        .pixel-char-main-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .pixel-char-avatar {
+            width: 80px;
+            height: 80px;
+            border: 3px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .tech-camp {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .mystic-camp {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .pixel-char-name {
+            font-size: 22px;
+            font-weight: 900;
+            margin-bottom: 8px;
+        }
+
+        .pixel-char-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 14px;
+            font-weight: bold;
+            flex-wrap: wrap;
+        }
+
+        .pixel-char-empty {
+            text-align: center;
+            padding: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        /* 游戏主体网格 */
+        .pixel-game-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            gap: 20px;
+        }
+
+        /* 通用面板样式 */
+        .pixel-panel {
+            border: 3px solid #000;
+            background: #fff;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 4px 4px 0 #888;
+            border-radius: 0;
+        }
+
+        .pixel-panel-title {
+            font-size: 18px;
+            font-weight: 900;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #000;
+        }
+
+        /* 装备栏 */
+        .pixel-equipment-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .pixel-equip-slot {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            border: 2px solid #ddd;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .slot-label {
+            color: #666;
+        }
+
+        /* 物品栏 */
+        .pixel-item-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .pixel-item-slot {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px;
+            border: 2px solid #ddd;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .item-icon {
+            font-size: 16px;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .item-count {
+            margin-left: auto;
+            color: #888;
+        }
+
+        .pixel-item-empty {
+            text-align: center;
+            padding: 20px;
+            font-size: 14px;
+            color: #888;
+            font-weight: bold;
+        }
+
+        .pixel-panel-link {
+            display: block;
+            text-align: right;
+            margin-top: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #0066cc;
+            text-decoration: underline;
+        }
+
+        /* 行动栏 */
+        .pixel-action-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pixel-action-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .pixel-action-btn {
+            border: 3px solid #000;
+            background: #0066cc;
+            color: #fff;
+            padding: 15px 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 0;
+            box-shadow: 3px 3px 0 #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .pixel-action-btn:active {
+            box-shadow: 1px 1px 0 #333;
+            transform: translate(2px, 2px);
+        }
+
+        .action-icon {
+            font-size: 20px;
+        }
+
+        .pixel-scene-info {
+            border: 3px solid #000;
+            background: #f8f8f8;
+            padding: 15px;
+            flex-grow: 1;
+        }
+
+        .scene-title {
+            font-size: 16px;
+            font-weight: 900;
+            margin-bottom: 8px;
+        }
+
+        .scene-desc {
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        /* 消息栏 */
+        .pixel-message-panel {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .pixel-message-log {
+            border: 2px solid #000;
+            background: #f8f8f8;
+            padding: 10px;
+            flex-grow: 1;
+            max-height: 500px;
+            overflow-y: auto;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .pixel-message-item {
+            margin-bottom: 6px;
+            padding: 4px;
+            border-bottom: 1px dashed #ddd;
+        }
+
+        .msg-system {
+            color: #004085;
+        }
+
+        .msg-combat {
+            color: #721c24;
+        }
+
+        .msg-quest {
+            color: #856404;
+        }
+
+        .msg-time {
+            color: #888;
+            margin-right: 8px;
+        }
+
+        .pixel-message-empty {
+            text-align: center;
+            padding: 20px;
+            color: #888;
+            font-weight: bold;
+        }
+
+        .pixel-message-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            justify-content: flex-end;
+        }
+
+        .pixel-btn-small {
+            width: 80px;
+            height: 30px;
+            font-size: 12px;
+            margin: 0;
+        }
+
+        /* 通用按钮样式复用 */
+        .pixel-btn {
+            border: 3px solid #000;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 0;
+            box-shadow: 3px 3px 0 #333;
+            padding: 8px 16px;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .pixel-btn:active {
+            box-shadow: 1px 1px 0 #333;
+            transform: translate(2px, 2px);
+        }
+
+        .pixel-btn-primary {
+            background: #0066cc;
+            color: #fff;
+        }
+
+        .pixel-btn-secondary {
+            background: #cccccc;
+            color: #000;
+        }
+
+        /* 响应式适配 */
+        @media (max-width: 992px) {
+            .pixel-game-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .pixel-action-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+
+    <!-- 消息栏交互脚本 -->
+    <script>
+        // 清空消息日志
+        document.getElementById('clear-messages')?.addEventListener('click', function() {
+            const logContainer = document.getElementById('system-message-log');
+            logContainer.innerHTML = '<div class="pixel-message-empty">暂无系统消息</div>';
+        });
+
+        // 刷新消息日志（示例：实际需对接后端接口）
+        document.getElementById('refresh-messages')?.addEventListener('click', function() {
+            // 模拟刷新效果
+            const logContainer = document.getElementById('system-message-log');
+            const loadingMsg = document.createElement('div');
+            loadingMsg.className = 'pixel-message-item msg-system';
+            loadingMsg.innerHTML = '<span class="msg-time">[刷新中]</span><span class="msg-content">正在获取最新消息...</span>';
+            logContainer.prepend(loadingMsg);
+
+            // 模拟延迟后恢复（实际项目中替换为AJAX请求）
+            setTimeout(() => {
+                loadingMsg.remove();
+                // 可在这里添加真实的刷新逻辑
+            }, 800);
+        });
+
+        // 行动按钮点击示例
+        document.querySelectorAll('.pixel-action-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const action = this.dataset.action;
+                const actionName = this.querySelector('.action-name').textContent;
+
+                // 模拟系统消息推送
+                const logContainer = document.getElementById('system-message-log');
+                const newMsg = document.createElement('div');
+                newMsg.className = 'pixel-message-item msg-system';
+                newMsg.innerHTML = `<span class="msg-time">[${new Date().toLocaleTimeString()}]</span><span class="msg-content">执行了【${actionName}】操作</span>`;
+
+                // 移除空消息提示
+                if (logContainer.querySelector('.pixel-message-empty')) {
+                    logContainer.innerHTML = '';
+                }
+
+                // 添加新消息并滚动到底部
+                logContainer.prepend(newMsg);
+                logContainer.scrollTop = 0;
+            });
+        });
+    </script>
 {% endblock %}

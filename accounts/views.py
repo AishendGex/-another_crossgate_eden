@@ -1,11 +1,10 @@
 # F:\another_crossgate_eden\accounts\views.py
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
-from django.contrib import messages
 from django.contrib.auth import login as auth_login  # 新增：处理登录后逻辑
 from django.contrib.auth import authenticate  # 补充缺失的 authenticate
-from django.contrib.auth.models import User  # 导入原生 User
+from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from .models import (
     Character,  # 补充导入 Character（原代码缺失）
     Profession,
@@ -54,7 +53,7 @@ def character_select(request):
     char_count = characters.count()
     max_chars = 5  # 最大角色数限制
 
-    return render(request, "character_select.html", {
+    return render(request, "accounts/character_select.html", {
         "characters": characters,
         "current_count": char_count,
         "max_chars": max_chars
@@ -69,16 +68,21 @@ def character_select(request):
 # ======================================
 @login_required
 def character_enter(request, char_id):
-    """选择角色并进入游戏（修复查询条件）"""
-    # 修正：查询 Character 模型，关联当前用户
+    """选择角色并进入游戏（修复版）"""
+    # 1. 校验角色归属（仅当前用户的角色可选择）
     char = get_object_or_404(Character, id=char_id, user=request.user)
-    # 将选中的角色设为活跃（自动取消其他角色的活跃状态，依赖 Character 的 clean 方法）
+
+    # 2. 将该角色设为活跃（自动取消其他角色的活跃状态）
+    Character.objects.filter(user=request.user, is_active=True).update(is_active=False)
     char.is_active = True
     char.save()
-    # 保存当前角色ID到会话
+
+    # 3. 将当前角色ID存入会话（关键！供首页读取）
     request.session['current_char_id'] = char.id
+
+    # 4. 提示并跳转首页（确保跳转地址正确）
     messages.success(request, f"欢迎 {char.nickname} 进入Crossgate Eden！")
-    return redirect('accounts:index')
+    return redirect('accounts:index')  # 确保 'accounts:index' 指向 /accounts/
 
 
 # ======================================
@@ -254,6 +258,34 @@ def password_reset(request):
     """忘记密码"""
     return render(request, "accounts/password_reset.html")
 
+
+# views.py
+@login_required
 def index(request):
-    """首页"""
-    return render(request, "accounts/index.html")
+    """游戏首页（修复版）"""
+    current_char = None
+    system_messages = []  # 预留系统消息，可后续扩展
+
+    # 1. 优先从会话读取角色ID（效率更高）
+    char_id = request.session.get('current_char_id')
+    if char_id:
+        try:
+            current_char = Character.objects.get(id=char_id, user=request.user, is_active=True)
+        except Character.DoesNotExist:
+            # 会话ID无效，从数据库读取活跃角色
+            current_char = Character.objects.filter(user=request.user, is_active=True).first()
+            # 更新会话ID
+            if current_char:
+                request.session['current_char_id'] = current_char.id
+    else:
+        # 会话无ID，直接读取数据库活跃角色
+        current_char = Character.objects.filter(user=request.user, is_active=True).first()
+        if current_char:
+            request.session['current_char_id'] = current_char.id
+
+    # 2. 传递变量到模板
+    context = {
+        'current_char': current_char,
+        'system_messages': system_messages  # 预留系统消息字段
+    }
+    return render(request, 'accounts/index.html', context)
