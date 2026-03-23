@@ -3,13 +3,183 @@
 {% block title %}选择角色{% endblock %}
 
 {% block content %}
-<div class="box">
-    <h2>选择你的角色</h2>
-    <br>
-    <a href="{% url 'accounts:character_create' %}">
-        <button class="btn">创建新角色</button>
-    </a>
-    <br><br>
-    <p>已有角色将显示在这里</p>
-</div>
+    <div class="pixel-char-container">
+        <h2 class="pixel-char-title">选择你的角色</h2>
+
+        <!-- 角色卡片区域 -->
+        <div class="pixel-char-grid">
+            <!-- 已有角色卡片 -->
+            {% for char in characters %}
+                <div class="pixel-char-card">
+                    <!-- 角色头像（像素风格占位） -->
+                    <div class="pixel-char-avatar {% if char.camp == 'tech' %}tech-camp{% else %}mystic-camp{% endif %}">
+                        {{ char.nickname|first }}
+                    </div>
+
+                    <!-- 角色信息 -->
+                    <div class="pixel-char-info">
+                        <h3 class="pixel-char-name">{{ char.nickname }}</h3>
+                        <p class="pixel-char-camp">
+                            {% if char.camp == 'tech' %}科技侧{% else %}神秘侧{% endif %}
+                        </p>
+                        <p class="pixel-char-level">等级：{{ char.level }}</p>
+                    </div>
+
+                    <!-- 进入游戏按钮 -->
+                    <a href="{% url 'accounts:character_enter' char.id %}" class="pixel-char-btn">
+                        进入游戏
+                    </a>
+                </div>
+            {% empty %}
+                <!-- 无角色提示 -->
+                <div class="pixel-char-empty">
+                    <p>暂无角色，请先创建</p>
+                </div>
+            {% endfor %}
+
+            <!-- 新增角色卡片（如果未达上限） -->
+            {% if current_count < max_chars %}
+                <div class="pixel-char-card pixel-char-add">
+                    <a href="{% url 'accounts:character_create' %}" class="pixel-char-add-btn">
+                        <span>+</span>
+                        <p>创建新角色</p>
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- 角色数量提示 -->
+        <p class="pixel-char-count">当前角色数：{{ current_count }}/{{ max_chars }}</p>
+    </div>
+
+    <!-- 像素风格角色选择样式 -->
+    <style>
+        /* 全局像素化 */
+        * {
+            font-family: 'Courier New', Courier, monospace;
+            image-rendering: pixelated;
+            box-sizing: border-box;
+        }
+
+        .pixel-char-container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+        .pixel-char-title {
+            font-size: 24px;
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #000;
+            padding-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        /* 角色卡片网格 */
+        .pixel-char-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        /* 角色卡片样式 */
+        .pixel-char-card {
+            border: 3px solid #000;
+            background: #fff;
+            padding: 15px;
+            box-shadow: 5px 5px 0 #888;
+            border-radius: 0;
+            text-align: center;
+        }
+
+        /* 角色头像 */
+        .pixel-char-avatar {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 10px;
+            border: 3px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+        }
+        .tech-camp {
+            background: #cce5ff;
+            color: #004085;
+        }
+        .mystic-camp {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* 角色信息 */
+        .pixel-char-info {
+            margin-bottom: 15px;
+        }
+        .pixel-char-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .pixel-char-camp, .pixel-char-level {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* 角色按钮 */
+        .pixel-char-btn {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #0066cc;
+            color: #fff;
+            border: 3px solid #000;
+            font-weight: bold;
+            text-decoration: none;
+            box-shadow: 3px 3px 0 #333;
+            border-radius: 0;
+        }
+        .pixel-char-btn:active {
+            box-shadow: 1px 1px 0 #333;
+            transform: translate(2px, 2px);
+        }
+
+        /* 新增角色卡片 */
+        .pixel-char-add {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+            background: #f5f5f5;
+        }
+        .pixel-char-add-btn {
+            text-decoration: none;
+            color: #000;
+        }
+        .pixel-char-add-btn span {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        /* 无角色提示 */
+        .pixel-char-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 20px;
+        }
+
+        /* 角色数量提示 */
+        .pixel-char-count {
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+    </style>
 {% endblock %}

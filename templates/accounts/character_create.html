@@ -3,25 +3,154 @@
 {% block title %}创建角色{% endblock %}
 
 {% block content %}
-<div class="box">
-    <h2>创建角色</h2>
-    <br>
-    <form method="POST" action="{% url 'accounts:character_create' %}">
-        {% csrf_token %}
-        <div>
-            <label>角色名：</label>
-            <input type="text" name="nickname" required>
-        </div>
-        <br>
-        <div>
-            <label>阵营：</label>
-            <select name="camp">
-                <option value="tech">科技侧</option>
-                <option value="mystic">神秘侧</option>
-            </select>
-        </div>
-        <br>
-        <button type="submit" class="btn">创建角色</button>
-    </form>
-</div>
+    <div class="pixel-create-container">
+        <h2 class="pixel-create-title">创建新角色</h2>
+
+        <!-- 错误提示 -->
+        {% if messages %}
+            {% for msg in messages %}
+                <div class="pixel-alert {% if msg.tags == 'error' %}pixel-alert-error{% else %}pixel-alert-success{% endif %}">
+                    {{ msg }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- 创建角色表单 -->
+        <form method="POST" action="{% url 'accounts:character_create' %}" class="pixel-create-form">
+            {% csrf_token %}
+
+            <!-- 角色名 -->
+            <div class="pixel-form-row">
+                <label for="nickname" class="pixel-form-label">角色名：</label>
+                <input
+                    type="text"
+                    name="nickname"
+                    id="nickname"
+                    required
+                    class="pixel-form-input"
+                    placeholder="请输入角色名"
+                >
+            </div>
+
+            <!-- 阵营选择 -->
+            <div class="pixel-form-row">
+                <label for="camp" class="pixel-form-label">阵 营：</label>
+                <select name="camp" id="camp" class="pixel-form-select" required>
+                    <option value="tech">科技侧</option>
+                    <option value="mystic">神秘侧</option>
+                </select>
+            </div>
+
+            <!-- 提交按钮 -->
+            <button type="submit" class="pixel-btn pixel-btn-primary">创 建</button>
+
+            <!-- 返回按钮 -->
+            <a href="{% url 'accounts:character_select' %}" class="pixel-btn pixel-btn-secondary">返 回</a>
+        </form>
+    </div>
+
+    <!-- 像素风格样式 -->
+    <style>
+        * {
+            font-family: 'Courier New', Courier, monospace;
+            image-rendering: pixelated;
+            box-sizing: border-box;
+        }
+
+        .pixel-create-container {
+            max-width: 500px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+        .pixel-create-title {
+            font-size: 24px;
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #000;
+            padding-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .pixel-alert {
+            padding: 12px;
+            margin-bottom: 16px;
+            border: 2px solid #000;
+            font-size: 14px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .pixel-alert-error {
+            background: #ffcccc;
+            color: #cc0000;
+            border-color: #cc0000;
+        }
+        .pixel-alert-success {
+            background: #ccffcc;
+            color: #009900;
+            border-color: #009900;
+        }
+
+        .pixel-create-form {
+            margin-top: 20px;
+        }
+
+        .pixel-form-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .pixel-form-label {
+            width: 90px;
+            text-align: right;
+            margin-right: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #000;
+        }
+
+        .pixel-form-input, .pixel-form-select {
+            flex: 1;
+            height: 36px;
+            padding: 0 8px;
+            border: 3px solid #000;
+            background: #f8f8f8;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 0;
+            outline: none;
+        }
+
+        .pixel-form-input:focus, .pixel-form-select:focus {
+            border-color: #0066cc;
+            background: #ffffe0;
+            box-shadow: 0 0 0 2px #0066cc;
+        }
+
+        .pixel-btn {
+            width: 120px;
+            height: 40px;
+            margin: 10px 5px;
+            border: 3px solid #000;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 0;
+            box-shadow: 3px 3px 0 #333;
+        }
+        .pixel-btn:active {
+            box-shadow: 1px 1px 0 #333;
+            transform: translate(2px, 2px);
+        }
+        .pixel-btn-primary {
+            background: #0066cc;
+            color: #fff;
+        }
+        .pixel-btn-secondary {
+            background: #cccccc;
+            color: #000;
+        }
+    </style>
 {% endblock %}
