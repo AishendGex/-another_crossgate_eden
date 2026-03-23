@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>游戏首页</h2>
+{% if current_char %}
+  <p>当前角色：{{ current_char.nickname }}</p>
+  <a href="{% url 'accounts:backpack_view' %}">我的背包</a>
+{% else %}
+  <a href="{% url 'accounts:character_select' %}">选择角色</a>
+{% endif %}
+{% endblock %}

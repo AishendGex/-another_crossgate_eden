@@ -126,7 +126,7 @@ USE_TZ = True
 
 
 # 2. 自定义用户模型（后续绑定角色）
-AUTH_USER_MODEL = 'accounts.PlayerUser'
+# AUTH_USER_MODEL = 'accounts.PlayerUser'
 
 
 # 4. 静态文件/媒体文件路径（适配本地开发）

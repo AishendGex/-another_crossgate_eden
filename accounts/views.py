@@ -4,9 +4,10 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
 from django.contrib import messages
 from django.contrib.auth import login as auth_login  # 新增：处理登录后逻辑
-
+from django.contrib.auth import authenticate  # 补充缺失的 authenticate
+from django.contrib.auth.models import User  # 导入原生 User
 from .models import (
-    PlayerUser,
+    Character,  # 补充导入 Character（原代码缺失）
     Profession,
     PlayerProfession,
     PlayerWeaponLibrary,
@@ -16,45 +17,48 @@ from .models import (
     WarehouseItem
 )
 
-
 # ========== 新增/修改 登录相关视图 ==========
+# views.py - login 视图
 def login(request):
-    """登录视图（完善版：登录后检查角色）"""
     if request.method == 'POST':
         username = request.POST.get('username')
         password = request.POST.get('password')
-        # 验证用户（Django内置认证）
-        from django.contrib.auth import authenticate
         user = authenticate(request, username=username, password=password)
 
         if user is not None:
-            auth_login(request, user)  # 完成登录
-            # 检查该账号下的角色数量
-            player_chars = PlayerUser.objects.filter(user=user)  # 假设PlayerUser关联到Django User，且一个User对应多个角色
-            if player_chars.exists():
-                # 有角色 → 跳转到角色选择页
+            # 登录成功：清空所有旧消息（关键！）
+            from django.contrib import messages
+            storage = messages.get_messages(request)
+            storage.used = True  # 标记消息已读取，不再显示
+
+            auth_login(request, user)
+            has_character = Character.objects.filter(user=user).exists()
+
+            if has_character:
                 return redirect('accounts:character_select')
             else:
-                # 无角色 → 跳转到创建角色页
                 return redirect('accounts:character_create')
         else:
+            # 仅登录失败时添加错误消息
             messages.error(request, "用户名或密码错误！")
+            return render(request, "accounts/login.html")
 
-    # GET请求 → 渲染登录页
     return render(request, "accounts/login.html")
-
 # ========== 完善角色选择/创建逻辑 ==========
-@login_required  # 必须登录才能访问
+# 必须登录才能访问
+@login_required
 def character_select(request):
-    """角色选择视图（卡片展示）"""
-    # 获取当前账号下的所有角色（最多5个）
-    player_chars = PlayerUser.objects.filter(user=request.user)[:5]
-    return render(request, "accounts/character_select.html", {
-        "characters": player_chars,
-        "max_chars": 5,
-        "current_count": player_chars.count()
-    })
+    """角色选择视图（适配新模型）"""
+    # 获取当前用户的所有角色
+    characters = Character.objects.filter(user=request.user)
+    char_count = characters.count()
+    max_chars = 5  # 最大角色数限制
 
+    return render(request, "character_select.html", {
+        "characters": characters,
+        "current_count": char_count,
+        "max_chars": max_chars
+    })
 
 
 
@@ -65,12 +69,16 @@ def character_select(request):
 # ======================================
 @login_required
 def character_enter(request, char_id):
-    """选择角色并进入游戏"""
-    char = get_object_or_404(PlayerUser, id=char_id, user=request.user)
-    # 可在这里记录当前选中的角色（比如session）
+    """选择角色并进入游戏（修复查询条件）"""
+    # 修正：查询 Character 模型，关联当前用户
+    char = get_object_or_404(Character, id=char_id, user=request.user)
+    # 将选中的角色设为活跃（自动取消其他角色的活跃状态，依赖 Character 的 clean 方法）
+    char.is_active = True
+    char.save()
+    # 保存当前角色ID到会话
     request.session['current_char_id'] = char.id
     messages.success(request, f"欢迎 {char.nickname} 进入Crossgate Eden！")
-    return redirect('accounts:index')  # 跳转到游戏首页/玩家中心
+    return redirect('accounts:index')
 
 
 # ======================================
@@ -206,51 +214,46 @@ def register(request):
     """玩家注册视图（基础实现）"""
     return render(request, "accounts/register.html")
 
-def character_select(request):
-    """角色选择视图"""
-    return render(request, "accounts/character_select.html")
 
-
+@login_required
+# views.py - character_create 视图
+@login_required
 def character_create(request):
-    """创建角色视图（增加逻辑校验）"""
+    # 清空登录阶段的残留消息（双重保险）
+    storage = messages.get_messages(request)
+    storage.used = True
+
     if request.method == 'POST':
         nickname = request.POST.get('nickname')
         camp = request.POST.get('camp')
 
-        # 1. 检查角色数量（最多5个）
-        current_chars = PlayerUser.objects.filter(user=request.user).count()
-        if current_chars >= 5:
-            messages.error(request, "最多只能创建5个角色！")
-            return redirect('accounts:character_select')
+        # 校验角色名不能为空
+        if not nickname or nickname.strip() == "":
+            messages.error(request, "角色名不能为空！")
+            return render(request, "accounts/character_create.html")
 
-        # 2. 检查角色名是否重复（当前账号下）
-        if PlayerUser.objects.filter(user=request.user, nickname=nickname).exists():
-            messages.error(request, "该角色名已存在！")
-            return redirect('accounts:character_create')
+        # 检查角色名是否重复
+        if Character.objects.filter(nickname=nickname).exists():
+            messages.error(request, "该角色名已被使用！")
+            return render(request, "accounts/character_create.html")
 
-        # 3. 创建角色（补充PlayerUser必要字段）
-        PlayerUser.objects.create(
+        # 创建角色
+        Character.objects.create(
             user=request.user,
-            nickname=nickname,
+            nickname=nickname.strip(),
             camp=camp,
-            level=1,  # 初始等级
-            exp=0,  # 初始经验
-            hp=100,  # 初始血量
-            max_hp=100,
-            mp=50,  # 初始蓝量
-            max_mp=50,
-            ip=0,  # 初始能量（自定义字段）
-            max_ip=100,
-            current_map_id=1  # 初始地图ID
+            is_active=True
         )
-
         messages.success(request, f"角色「{nickname}」创建成功！")
         return redirect('accounts:character_select')
 
-    # GET请求 → 渲染创建页
+    # GET请求：渲染创建页（无任何旧消息）
     return render(request, "accounts/character_create.html")
-
 
 def password_reset(request):
     """忘记密码"""
     return render(request, "accounts/password_reset.html")
+
+def index(request):
+    """首页"""
+    return render(request, "accounts/index.html")
