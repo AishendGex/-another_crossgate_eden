@@ -3,8 +3,10 @@ from django.http import JsonResponse
 from django.contrib.auth import login as auth_login  # 新增：处理登录后逻辑
 from django.contrib.auth import authenticate  # 补充缺失的 authenticate
 from django.shortcuts import get_object_or_404, redirect, render
-from django.contrib.auth.decorators import login_required
+from django.db import transaction, IntegrityError
 from django.contrib import messages
+from django.shortcuts import render, redirect
+from django.contrib.auth.decorators import login_required
 from .models import (
     Character,  # 补充导入 Character（原代码缺失）
     Profession,
@@ -15,7 +17,7 @@ from .models import (
     PlayerWarehouse,
     WarehouseItem
 )
-
+from .forms import CharacterCreateForm
 # ========== 新增/修改 登录相关视图 ==========
 # views.py - login 视图
 def login(request):
@@ -220,40 +222,77 @@ def register(request):
 
 
 @login_required
-# views.py - character_create 视图
-@login_required
 def character_create(request):
-    # 清空登录阶段的残留消息（双重保险）
-    storage = messages.get_messages(request)
-    storage.used = True
-
-    if request.method == 'POST':
-        nickname = request.POST.get('nickname')
-        camp = request.POST.get('camp')
-
-        # 校验角色名不能为空
-        if not nickname or nickname.strip() == "":
-            messages.error(request, "角色名不能为空！")
-            return render(request, "accounts/character_create.html")
-
-        # 检查角色名是否重复
-        if Character.objects.filter(nickname=nickname).exists():
-            messages.error(request, "该角色名已被使用！")
-            return render(request, "accounts/character_create.html")
-
-        # 创建角色
-        Character.objects.create(
-            user=request.user,
-            nickname=nickname.strip(),
-            camp=camp,
-            is_active=True
+    # 1. 处理 GET 请求：渲染角色创建表单
+    if request.method == 'GET':
+        form = CharacterCreateForm()
+        return render(
+            request,
+            'accounts/character_create.html',  # 你的创建页面模板
+            {'form': form}
         )
-        messages.success(request, f"角色「{nickname}」创建成功！")
-        return redirect('accounts:character_select')
 
-    # GET请求：渲染创建页（无任何旧消息）
-    return render(request, "accounts/character_create.html")
+    # 2. 处理 POST 请求：提交表单创建角色
+    elif request.method == 'POST':
+        form = CharacterCreateForm(request.POST)
 
+        # 验证表单数据
+        if not form.is_valid():
+            # 表单验证失败：返回表单页面并显示错误
+            return render(
+                request,
+                'accounts/character_create.html',
+                {'form': form}
+            )
+
+        try:
+            # 使用事务保证原子性：先置旧角色为非活跃，再创建新角色
+            with transaction.atomic():
+                # 将当前用户的所有活跃角色置为非活跃（解决唯一约束问题）
+                Character.objects.filter(
+                    user=request.user,
+                    is_active=True
+                ).update(is_active=False)
+
+                # 创建新角色（自动填充用户、默认值等）
+                character = form.save(commit=False)  # 不立即保存到数据库
+                character.user = request.user  # 关联当前登录用户
+                character.is_active = True  # 标记为活跃角色
+                character.level = 1  # 默认等级
+                character.exp = 0  # 默认经验
+                # 补充其他默认值（根据你的模型字段调整）
+                character.hp = 100
+                character.max_hp = 100
+                character.save()  # 最终保存到数据库
+
+            # 创建成功：提示并跳转
+            messages.success(request, f"角色「{character.nickname}」创建成功！")
+            return redirect('character_list')  # 跳转到角色列表页（需确保该 URL 已配置）
+
+        except IntegrityError:
+            # 捕获数据库约束异常：返回表单并提示
+            messages.error(request, "创建失败：你已拥有活跃角色，请先注销旧角色！")
+            return render(
+                request,
+                'accounts/character_create.html',
+                {'form': form}
+            )
+
+        except Exception as e:
+            # 捕获其他未知异常：友好提示 + 日志（可选）
+            messages.error(request, f"创建失败：{str(e)}")
+            return render(
+                request,
+                'accounts/character_create.html',
+                {'form': form}
+            )
+
+    # 兜底：如果请求方法既不是 GET 也不是 POST，返回 405 错误
+    return render(
+        request,
+        '405.html',  # 你可以创建一个 405 错误页面
+        status=405
+    )
 def password_reset(request):
     """忘记密码"""
     return render(request, "accounts/password_reset.html")
