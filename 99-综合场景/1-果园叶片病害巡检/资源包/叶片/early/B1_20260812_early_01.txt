@@ -1,0 +1,6 @@
+相机参数旁文件（导出工具自动生成，与 B1_20260812_early_01.jpg 配套）
+camera: DJI Mavic 3M
+shoot_time: 2026-08-12 09:14:07
+exposure: 1/500
+iso: 200
+altitude: 12.5
